@@ -1,0 +1,689 @@
+{% extends "base.html" %}
+
+{% block title %}KateFood - Дневник питания{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">🍽️</span>
+            <span class="brand-name">KateFood</span>
+        </div>
+        
+        <div class="nav-menu">
+            <a href="{{ url_for('dashboard') }}" class="nav-link">
+                <i class="fas fa-home"></i>
+                <span>Главная</span>
+            </a>
+            <a href="{{ url_for('diary') }}" class="nav-link active">
+                <i class="fas fa-book"></i>
+                <span>Дневник</span>
+            </a>
+            <a href="{{ url_for('recommendations') }}" class="nav-link {% if request.endpoint == 'recommendations' %}active{% endif %}">
+                <i class="fas fa-lightbulb"></i>
+                <span>Рекомендации</span>
+            </a>
+            <a href="{{ url_for('goals') }}" class="nav-link {% if request.endpoint == 'goals' %}active{% endif %}">
+                <i class="fas fa-bullseye"></i>
+                <span>Цели</span>
+            </a>
+            <a href="{{ url_for('profile') }}" class="nav-link">
+                <i class="fas fa-user"></i>
+                <span>Профиль</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Выйти</span>
+            </a>
+        </div>
+        
+        <div class="nav-user">
+            <div class="user-avatar">
+                {{ user_name.split()[0][0] }}{{ user_name.split()[1][0] if user_name.split()|length > 1 else '' }}
+            </div>
+            <span class="user-name">{{ user_name }}</span>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <div class="content-header">
+            <h1>Дневник питания</h1>
+            <div class="date-display">{{ today }}</div>
+        </div>
+
+        <!-- Форма добавления приема пищи -->
+        <div class="add-meal-form-container">
+            <button class="btn btn-primary" onclick="showAddMealForm()">
+                <i class="fas fa-plus"></i> Добавить прием пищи
+            </button>
+            
+            <div id="addMealForm" style="display: none; margin-top: 20px;">
+                <form id="mealForm" class="meal-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="mealType">Тип приема пищи *</label>
+                            <select id="mealType" name="meal_type" class="form-select" required>
+                                <option value="">Выберите тип</option>
+                                <option value="breakfast">Завтрак</option>
+                                <option value="lunch">Обед</option>
+                                <option value="dinner">Ужин</option>
+                                <option value="snack">Перекус</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="mealName">Название *</label>
+                            <input type="text" id="mealName" name="name" class="form-input" 
+                                   placeholder="Например: Овсянка с ягодами" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="mealDescription">Описание</label>
+                        <textarea id="mealDescription" name="description" class="form-textarea" 
+                                  placeholder="Подробное описание приема пищи..." rows="3"></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="calories">Калории (ккал)</label>
+                            <input type="number" id="calories" name="calories" class="form-input" 
+                                   placeholder="0" min="0" step="1">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="proteins">Белки (г)</label>
+                            <input type="number" id="proteins" name="proteins" class="form-input" 
+                                   placeholder="0" min="0" step="0.1">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fats">Жиры (г)</label>
+                            <input type="number" id="fats" name="fats" class="form-input" 
+                                   placeholder="0" min="0" step="0.1">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="carbs">Углеводы (г)</label>
+                            <input type="number" id="carbs" name="carbs" class="form-input" 
+                                   placeholder="0" min="0" step="0.1">
+                        </div>
+                    </div>
+                    
+                    <div class="form-buttons">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Сохранить
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="hideAddMealForm()">
+                            <i class="fas fa-times"></i> Отмена
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Список приемов пищи по типам -->
+        <div class="diary-sections">
+            <!-- Завтрак -->
+            <section class="meal-section">
+                <div class="section-header">
+                    <span class="section-icon">🌅</span>
+                    <h2>Завтрак</h2>
+                </div>
+                
+                {% if meals_by_type['breakfast'] %}
+                    {% for meal in meals_by_type['breakfast'] %}
+                    <div class="meal-card" id="meal-{{ meal['id'] }}">
+                        <div class="meal-card-header">
+                            <h3>{{ meal['name'] }}</h3>
+                            <button class="btn-icon btn-danger" onclick="deleteMeal({{ meal['id'] }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        
+                        {% if meal['description'] %}
+                        <p class="meal-description">{{ meal['description'] }}</p>
+                        {% endif %}
+                        
+                        <div class="meal-macros">
+                            <span class="macro-item">
+                                <i class="fas fa-fire"></i> {{ meal['calories'] }} ккал
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-dumbbell"></i> Б: {{ meal['proteins'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bacon"></i> Ж: {{ meal['fats'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bread-slice"></i> У: {{ meal['carbs'] }}г
+                            </span>
+                        </div>
+                        
+                        <div class="meal-time">
+                            <i class="far fa-clock"></i>
+                            {% if meal['meal_time'] %}
+                                {{ meal['meal_time'].split(' ')[1][:5] if ' ' in meal['meal_time'] else '--:--' }}
+                            {% else %}
+                                --:--
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-utensils"></i>
+                        <p>Нет записей о завтраке</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- Перекус -->
+            <section class="meal-section">
+                <div class="section-header">
+                    <span class="section-icon">🍎</span>
+                    <h2>Перекус</h2>
+                </div>
+                
+                {% if meals_by_type['snack'] %}
+                    {% for meal in meals_by_type['snack'] %}
+                    <div class="meal-card" id="meal-{{ meal['id'] }}">
+                        <div class="meal-card-header">
+                            <h3>{{ meal['name'] }}</h3>
+                            <button class="btn-icon btn-danger" onclick="deleteMeal({{ meal['id'] }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        
+                        {% if meal['description'] %}
+                        <p class="meal-description">{{ meal['description'] }}</p>
+                        {% endif %}
+                        
+                        <div class="meal-macros">
+                            <span class="macro-item">
+                                <i class="fas fa-fire"></i> {{ meal['calories'] }} ккал
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-dumbbell"></i> Б: {{ meal['proteins'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bacon"></i> Ж: {{ meal['fats'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bread-slice"></i> У: {{ meal['carbs'] }}г
+                            </span>
+                        </div>
+                        
+                        <div class="meal-time">
+                            <i class="far fa-clock"></i>
+                            {% if meal['meal_time'] %}
+                                {{ meal['meal_time'].split(' ')[1][:5] if ' ' in meal['meal_time'] else '--:--' }}
+                            {% else %}
+                                --:--
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-apple-alt"></i>
+                        <p>Нет записей о перекусах</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- Обед -->
+            <section class="meal-section">
+                <div class="section-header">
+                    <span class="section-icon">☀️</span>
+                    <h2>Обед</h2>
+                </div>
+                
+                {% if meals_by_type['lunch'] %}
+                    {% for meal in meals_by_type['lunch'] %}
+                    <div class="meal-card" id="meal-{{ meal['id'] }}">
+                        <div class="meal-card-header">
+                            <h3>{{ meal['name'] }}</h3>
+                            <button class="btn-icon btn-danger" onclick="deleteMeal({{ meal['id'] }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        
+                        {% if meal['description'] %}
+                        <p class="meal-description">{{ meal['description'] }}</p>
+                        {% endif %}
+                        
+                        <div class="meal-macros">
+                            <span class="macro-item">
+                                <i class="fas fa-fire"></i> {{ meal['calories'] }} ккал
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-dumbbell"></i> Б: {{ meal['proteins'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bacon"></i> Ж: {{ meal['fats'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bread-slice"></i> У: {{ meal['carbs'] }}г
+                            </span>
+                        </div>
+                        
+                        <div class="meal-time">
+                            <i class="far fa-clock"></i>
+                            {% if meal['meal_time'] %}
+                                {{ meal['meal_time'].split(' ')[1][:5] if ' ' in meal['meal_time'] else '--:--' }}
+                            {% else %}
+                                --:--
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-utensil-spoon"></i>
+                        <p>Нет записей об обеде</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- Ужин -->
+            <section class="meal-section">
+                <div class="section-header">
+                    <span class="section-icon">🌙</span>
+                    <h2>Ужин</h2>
+                </div>
+                
+                {% if meals_by_type['dinner'] %}
+                    {% for meal in meals_by_type['dinner'] %}
+                    <div class="meal-card" id="meal-{{ meal['id'] }}">
+                        <div class="meal-card-header">
+                            <h3>{{ meal['name'] }}</h3>
+                            <button class="btn-icon btn-danger" onclick="deleteMeal({{ meal['id'] }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        
+                        {% if meal['description'] %}
+                        <p class="meal-description">{{ meal['description'] }}</p>
+                        {% endif %}
+                        
+                        <div class="meal-macros">
+                            <span class="macro-item">
+                                <i class="fas fa-fire"></i> {{ meal['calories'] }} ккал
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-dumbbell"></i> Б: {{ meal['proteins'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bacon"></i> Ж: {{ meal['fats'] }}г
+                            </span>
+                            <span class="macro-item">
+                                <i class="fas fa-bread-slice"></i> У: {{ meal['carbs'] }}г
+                            </span>
+                        </div>
+                        
+                        <div class="meal-time">
+                            <i class="far fa-clock"></i>
+                            {% if meal['meal_time'] %}
+                                {{ meal['meal_time'].split(' ')[1][:5] if ' ' in meal['meal_time'] else '--:--' }}
+                            {% else %}
+                                --:--
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state planned">
+                        <i class="fas fa-moon"></i>
+                        <p>Запланировано на 19:00</p>
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Показать/скрыть форму добавления
+    function showAddMealForm() {
+        document.getElementById('addMealForm').style.display = 'block';
+        window.scrollTo(0, document.getElementById('addMealForm').offsetTop - 100);
+    }
+    
+    function hideAddMealForm() {
+        document.getElementById('addMealForm').style.display = 'none';
+        document.getElementById('mealForm').reset();
+    }
+    
+    // Обработка отправки формы
+    document.getElementById('mealForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const mealData = {
+            meal_type: formData.get('meal_type'),
+            name: formData.get('name'),
+            description: formData.get('description'),
+            calories: parseInt(formData.get('calories') || 0),
+            proteins: parseFloat(formData.get('proteins') || 0),
+            fats: parseFloat(formData.get('fats') || 0),
+            carbs: parseFloat(formData.get('carbs') || 0)
+        };
+        
+        try {
+            const response = await fetch('/api/meal', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(mealData)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert('Прием пищи добавлен!');
+                location.reload(); // Перезагружаем страницу для обновления списка
+            } else {
+                alert('Ошибка: ' + result.message);
+            }
+        } catch (error) {
+            alert('Ошибка соединения с сервером');
+            console.error(error);
+        }
+    });
+    
+    // Удаление приема пищи
+    async function deleteMeal(mealId) {
+        if (!confirm('Вы действительно хотите удалить этот прием пищи?')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/meal/${mealId}`, {
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                // Удаляем элемент из DOM
+                const mealElement = document.getElementById(`meal-${mealId}`);
+                if (mealElement) {
+                    mealElement.style.opacity = '0';
+                    setTimeout(() => {
+                        mealElement.remove();
+                    }, 300);
+                }
+            } else {
+                alert('Ошибка: ' + result.message);
+            }
+        } catch (error) {
+            alert('Ошибка соединения с сервером');
+            console.error(error);
+        }
+    }
+    
+    // Автозаполнение примеров для быстрого тестирования
+    function fillExampleMeal(type) {
+        const examples = {
+            breakfast: {
+                name: 'Овсянка с ягодами',
+                description: 'Овсяная каша с черникой и малиной, яйцо вареное, зеленый чай',
+                calories: 350,
+                proteins: 18,
+                fats: 12,
+                carbs: 45
+            },
+            lunch: {
+                name: 'Куриная грудка с гречкой',
+                description: 'Запеченная куриная грудка, гречневая каша, овощной салат',
+                calories: 500,
+                proteins: 35,
+                fats: 15,
+                carbs: 55
+            },
+            dinner: {
+                name: 'Рыба на пару',
+                description: 'Филе трески на пару с брокколи и цветной капустой',
+                calories: 400,
+                proteins: 30,
+                fats: 8,
+                carbs: 20
+            },
+            snack: {
+                name: 'Творог с ягодами',
+                description: 'Творог 2% с клубникой и черникой',
+                calories: 200,
+                proteins: 15,
+                fats: 4,
+                carbs: 20
+            }
+        };
+        
+        const example = examples[type];
+        if (example) {
+            document.getElementById('mealType').value = type;
+            document.getElementById('mealName').value = example.name;
+            document.getElementById('mealDescription').value = example.description;
+            document.getElementById('calories').value = example.calories;
+            document.getElementById('proteins').value = example.proteins;
+            document.getElementById('fats').value = example.fats;
+            document.getElementById('carbs').value = example.carbs;
+        }
+    }
+</script>
+
+<style>
+    /* Стили для страницы дневника */
+    .add-meal-form-container {
+        margin-bottom: 30px;
+    }
+    
+    .meal-form {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .form-select {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #FFF9E6;
+        border-radius: 8px;
+        font-size: 16px;
+        background-color: white;
+        transition: border-color 0.3s;
+    }
+    
+    .form-select:focus {
+        outline: none;
+        border-color: #FFD93D;
+    }
+    
+    .form-textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #FFF9E6;
+        border-radius: 8px;
+        font-size: 16px;
+        font-family: inherit;
+        resize: vertical;
+        transition: border-color 0.3s;
+    }
+    
+    .form-textarea:focus {
+        outline: none;
+        border-color: #FFD93D;
+    }
+    
+    .form-buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+    }
+    
+    .btn-secondary {
+        background: #666;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #555;
+    }
+    
+    .btn-icon {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 5px;
+        border-radius: 50%;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.3s;
+    }
+    
+    .btn-danger {
+        color: #F44336;
+    }
+    
+    .btn-danger:hover {
+        background-color: rgba(244, 67, 54, 0.1);
+    }
+    
+    .diary-sections {
+        display: grid;
+        gap: 30px;
+    }
+    
+    .meal-section {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #FFF8DC;
+    }
+    
+    .section-icon {
+        font-size: 32px;
+    }
+    
+    .section-header h2 {
+        font-size: 24px;
+        color: #333;
+    }
+    
+    .meal-card {
+        background: #FFF8DC;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 15px;
+        border-left: 4px solid #FFD93D;
+        transition: transform 0.3s, opacity 0.3s;
+    }
+    
+    .meal-card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .meal-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    
+    .meal-card-header h3 {
+        font-size: 18px;
+        color: #333;
+        margin: 0;
+    }
+    
+    .meal-description {
+        color: #666;
+        margin-bottom: 15px;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    
+    .meal-macros {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+    
+    .meal-time {
+        color: #888;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #999;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 15px;
+        opacity: 0.5;
+    }
+    
+    .empty-state.planned {
+        opacity: 0.6;
+        font-style: italic;
+    }
+    
+    .example-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .example-btn {
+        padding: 8px 15px;
+        background: #FFF8DC;
+        border: 1px solid #FFD93D;
+        border-radius: 20px;
+        font-size: 14px;
+        color: #666;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .example-btn:hover {
+        background: #FFD93D;
+        color: white;
+    }
+</style>
+
+<!-- Кнопки для быстрого заполнения примеров -->
+<div style="margin-top: 20px;">
+    <p style="margin-bottom: 10px; color: #666; font-size: 14px;">Быстро заполнить примеры:</p>
+    <div class="example-buttons">
+        <button class="example-btn" onclick="fillExampleMeal('breakfast')">Завтрак</button>
+        <button class="example-btn" onclick="fillExampleMeal('lunch')">Обед</button>
+        <button class="example-btn" onclick="fillExampleMeal('dinner')">Ужин</button>
+        <button class="example-btn" onclick="fillExampleMeal('snack')">Перекус</button>
+    </div>
+</div>
+{% endblock %}

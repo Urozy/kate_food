@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}KateFood - Главная{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">🍽️</span>
+            <span class="brand-name">KateFood</span>
+        </div>
+        
+        <div class="nav-menu">
+            <a href="{{ url_for('dashboard') }}" class="nav-link active">
+                <i class="fas fa-home"></i>
+                <span>Главная</span>
+            </a>
+            <a href="{{ url_for('diary') }}" class="nav-link {% if request.endpoint == 'diary' %}active{% endif %}">
+                <i class="fas fa-book"></i>
+                <span>Дневник</span>
+            </a>
+            <a href="{{ url_for('recommendations') }}" class="nav-link {% if request.endpoint == 'recommendations' %}active{% endif %}">
+                <i class="fas fa-lightbulb"></i>
+                <span>Рекомендации</span>
+            </a>
+            <a href="{{ url_for('goals') }}" class="nav-link {% if request.endpoint == 'goals' %}active{% endif %}">
+                <i class="fas fa-bullseye"></i>
+                <span>Цели</span>
+            </a>
+            <a href="{{ url_for('profile') }}" class="nav-link">
+                <i class="fas fa-user"></i>
+                <span>Профиль</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Выйти</span>
+            </a>
+        </div>
+        
+        <div class="nav-user">
+            <div class="user-avatar">
+                {{ user_name.split()[0][0] }}{{ user_name.split()[1][0] if user_name.split()|length > 1 else '' }}
+            </div>
+            <span class="user-name">{{ user_name }}</span>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <div class="content-header">
+            <h1>Обзор за сегодня</h1>
+            <div class="date-display">{{ today }}</div>
+        </div>
+
+        <!-- Карточки статистики -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-icon">🔥</span>
+                    <h3 class="stat-title">Калории</h3>
+                </div>
+                <div class="stat-values">
+                    <span class="stat-current">{{ stats['calories_consumed']|int }}</span>
+                    <span class="stat-separator">/</span>
+                    <span class="stat-target">{{ stats['calories_target']|int }} ккал</span>
+                </div>
+                {% set calories_percent = (stats['calories_consumed'] / stats['calories_target'] * 100)|int %}
+                <div class="stat-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ calories_percent }}%"></div>
+                    </div>
+                    <span class="progress-text">{{ calories_percent }}%</span>
+                </div>
+                <div class="stat-remaining">
+                    Осталось: {{ (stats['calories_target'] - stats['calories_consumed'])|int }} ккал
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-icon">🥩</span>
+                    <h3 class="stat-title">Белки</h3>
+                </div>
+                <div class="stat-values">
+                    <span class="stat-current">{{ stats['proteins_consumed']|int }}</span>
+                    <span class="stat-separator">/</span>
+                    <span class="stat-target">{{ stats['proteins_target']|int }} г</span>
+                </div>
+                {% set proteins_percent = (stats['proteins_consumed'] / stats['proteins_target'] * 100)|int %}
+                <div class="stat-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ proteins_percent }}%"></div>
+                    </div>
+                    <span class="progress-text">{{ proteins_percent }}%</span>
+                </div>
+                <div class="stat-remaining">
+                    Осталось: {{ (stats['proteins_target'] - stats['proteins_consumed'])|int }} г
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-icon">🥑</span>
+                    <h3 class="stat-title">Жиры</h3>
+                </div>
+                <div class="stat-values">
+                    <span class="stat-current">{{ stats['fats_consumed']|int }}</span>
+                    <span class="stat-separator">/</span>
+                    <span class="stat-target">{{ stats['fats_target']|int }} г</span>
+                </div>
+                {% set fats_percent = (stats['fats_consumed'] / stats['fats_target'] * 100)|int %}
+                <div class="stat-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ fats_percent }}%"></div>
+                    </div>
+                    <span class="progress-text">{{ fats_percent }}%</span>
+                </div>
+                <div class="stat-remaining">
+                    Осталось: {{ (stats['fats_target'] - stats['fats_consumed'])|int }} г
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-icon">🍞</span>
+                    <h3 class="stat-title">Углеводы</h3>
+                </div>
+                <div class="stat-values">
+                    <span class="stat-current">{{ stats['carbs_consumed']|int }}</span>
+                    <span class="stat-separator">/</span>
+                    <span class="stat-target">{{ stats['carbs_target']|int }} г</span>
+                </div>
+                {% set carbs_percent = (stats['carbs_consumed'] / stats['carbs_target'] * 100)|int %}
+                <div class="stat-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ carbs_percent }}%"></div>
+                    </div>
+                    <span class="progress-text">{{ carbs_percent }}%</span>
+                </div>
+                <div class="stat-remaining">
+                    Осталось: {{ (stats['carbs_target'] - stats['carbs_consumed'])|int }} г
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-icon">💧</span>
+                    <h3 class="stat-title">Вода</h3>
+                </div>
+                <div class="stat-values">
+                    <span class="stat-current">{{ stats['water_consumed'] }}</span>
+                    <span class="stat-separator">/</span>
+                    <span class="stat-target">{{ stats['water_target'] }} л</span>
+                </div>
+                {% set water_percent = (stats['water_consumed'] / stats['water_target'] * 100)|int %}
+                <div class="stat-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ water_percent }}%"></div>
+                    </div>
+                    <span class="progress-text">{{ water_percent }}%</span>
+                </div>
+                <div class="stat-remaining">
+                    Осталось: {{ (stats['water_target'] - stats['water_consumed'])|round(1) }} л
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-icon">🏃</span>
+                    <h3 class="stat-title">Активность</h3>
+                </div>
+                <div class="stat-values">
+                    <span class="stat-current">{{ stats['steps'] }}</span>
+                    <span class="stat-separator">/</span>
+                    <span class="stat-target">{{ stats['steps_target'] }} шагов</span>
+                </div>
+                {% set steps_percent = (stats['steps'] / stats['steps_target'] * 100)|int %}
+                <div class="stat-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ steps_percent }}%"></div>
+                    </div>
+                    <span class="progress-text">{{ steps_percent }}%</span>
+                </div>
+                <div class="stat-remaining">
+                    Осталось: {{ stats['steps_target'] - stats['steps'] }} шагов
+                </div>
+            </div>
+        </div>
+
+        <!-- Достижения -->
+        <h2 style="margin: 30px 0 20px 0;">Достижения</h2>
+        <div class="achievements-grid">
+            {% for achievement in achievements %}
+            <div class="achievement-card">
+                <div class="achievement-icon">{{ achievement['icon'] }}</div>
+                <div class="achievement-content">
+                    <h4>{{ achievement['title'] }}</h4>
+                    <p>{{ achievement['description'] }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Приемы пищи -->
+        <h2 style="margin: 30px 0 20px 0;">Приемы пищи сегодня</h2>
+        <div class="meals-list">
+            {% for meal in meals %}
+            <div class="meal-item">
+                <div class="meal-header">
+                    {% if meal['meal_type'] == 'breakfast' %}🌅
+                    {% elif meal['meal_type'] == 'lunch' %}☀️
+                    {% elif meal['meal_type'] == 'dinner' %}🌙
+                    {% else %}🍎{% endif %}
+                    <h4>{{ meal['name'] }}</h4>
+                </div>
+                {% if meal['description'] %}
+                <p class="meal-description">{{ meal['description'] }}</p>
+                {% endif %}
+                <div class="meal-macros">
+                    <span class="macro-item">🔥 {{ meal['calories'] }} ккал</span>
+                    <span class="macro-item">🥩 Б: {{ meal['proteins'] }}г</span>
+                    <span class="macro-item">🥑 Ж: {{ meal['fats'] }}г</span>
+                    <span class="macro-item">🍞 У: {{ meal['carbs'] }}г</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </main>
+</div>
+{% endblock %}

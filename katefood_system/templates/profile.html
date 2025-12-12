@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}KateFood - Профиль{% endblock %}
+
+{% block content %}
+<div class="container">
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">🍽️</span>
+            <span class="brand-name">KateFood</span>
+        </div>
+
+        <div class="nav-menu">
+            <a href="{{ url_for('dashboard') }}" class="nav-link">
+                <i class="fas fa-home"></i>
+                <span>Главная</span>
+            </a>
+            <a href="{{ url_for('diary') }}" class="nav-link {% if request.endpoint == 'diary' %}active{% endif %}">
+                <i class="fas fa-book"></i>
+                <span>Дневник</span>
+            </a>
+            <a href="{{ url_for('recommendations') }}" class="nav-link {% if request.endpoint == 'recommendations' %}active{% endif %}">
+                <i class="fas fa-lightbulb"></i>
+                <span>Рекомендации</span>
+            </a>
+            <a href="{{ url_for('goals') }}" class="nav-link {% if request.endpoint == 'goals' %}active{% endif %}">
+                <i class="fas fa-bullseye"></i>
+                <span>Цели</span>
+            </a>
+            <a href="{{ url_for('profile') }}" class="nav-link active">
+                <i class="fas fa-user"></i>
+                <span>Профиль</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Выйти</span>
+            </a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <h1>Профиль пользователя</h1>
+
+        <div class="profile-container">
+            <div class="profile-sidebar">
+                <div class="profile-avatar">
+                    {{ user['first_name'][0] }}{{ user['last_name'][0] }}
+                </div>
+                <h2>{{ user['first_name'] }} {{ user['last_name'] }}</h2>
+                <p class="profile-role">Пользователь</p>
+
+                <div class="profile-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">{{ days_in_system }}</div>
+                        <div class="stat-label">Дней в системе</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ meals_count }}</div>
+                        <div class="stat-label">Записей в дневнике</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">{{ achievements_count }}</div>
+                        <div class="stat-label">Достижений</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-main">
+                <h3>Личные данные</h3>
+                <div class="form-group">
+                    <label>Имя</label>
+                    <div class="profile-field">{{ user['first_name'] }}</div>
+                </div>
+                <div class="form-group">
+                    <label>Фамилия</label>
+                    <div class="profile-field">{{ user['last_name'] }}</div>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <div class="profile-field">{{ user['email'] }}</div>
+                </div>
+                <div class="form-group">
+                    <label>Дата рождения</label>
+                    <div class="profile-field">{{ user['birth_date'] }}</div>
+                </div>
+
+                <h3 style="margin-top: 30px;">Параметры здоровья</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Рост (см)</label>
+                        <div class="profile-field">{{ user['height'] or 'Не указано' }}</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Вес (кг)</label>
+                        <div class="profile-field">{{ user['weight'] or 'Не указано' }}</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Целевой вес (кг)</label>
+                        <div class="profile-field">{{ user['target_weight'] or 'Не указано' }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

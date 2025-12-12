@@ -1,0 +1,1001 @@
+{% extends "base.html" %}
+
+{% block title %}KateFood - Мои цели{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">🍽️</span>
+            <span class="brand-name">KateFood</span>
+        </div>
+        
+        <div class="nav-menu">
+            <a href="{{ url_for('dashboard') }}" class="nav-link">
+                <i class="fas fa-home"></i>
+                <span>Главная</span>
+            </a>
+            <a href="{{ url_for('diary') }}" class="nav-link">
+                <i class="fas fa-book"></i>
+                <span>Дневник</span>
+            </a>
+            <a href="{{ url_for('recommendations') }}" class="nav-link">
+                <i class="fas fa-lightbulb"></i>
+                <span>Рекомендации</span>
+            </a>
+            <a href="{{ url_for('goals') }}" class="nav-link active">
+                <i class="fas fa-bullseye"></i>
+                <span>Цели</span>
+            </a>
+            <a href="{{ url_for('profile') }}" class="nav-link">
+                <i class="fas fa-user"></i>
+                <span>Профиль</span>
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-link">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Выйти</span>
+            </a>
+        </div>
+        
+        <div class="nav-user">
+            <div class="user-avatar">
+                {{ user_name.split()[0][0] }}{{ user_name.split()[1][0] if user_name.split()|length > 1 else '' }}
+            </div>
+            <span class="user-name">{{ user_name }}</span>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="main-content">
+        <div class="content-header">
+            <h1>Мои цели</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="addNewGoal()">
+                    <i class="fas fa-plus"></i> Новая цель
+                </button>
+                <button class="btn btn-secondary" onclick="updateAllGoals()">
+                    <i class="fas fa-sync-alt"></i> Обновить все
+                </button>
+            </div>
+        </div>
+
+        <!-- Общая статистика целей -->
+        <div class="goals-overview">
+            <div class="overview-card">
+                <div class="overview-icon">🎯</div>
+                <div class="overview-content">
+                    <h3>Активных целей</h3>
+                    <p class="overview-value">{{ goals|length }}</p>
+                </div>
+            </div>
+            <div class="overview-card">
+                <div class="overview-icon">📈</div>
+                <div class="overview-content">
+                    <h3>Средний прогресс</h3>
+                    <p class="overview-value">
+                        {% set total_progress = 0 %}
+                        {% for goal in goals %}
+                            {% set total_progress = total_progress + goal.progress_percent %}
+                        {% endfor %}
+                        {% if goals %}
+                            {{ (total_progress / goals|length)|round(1) }}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="overview-card">
+                <div class="overview-icon">🏆</div>
+                <div class="overview-content">
+                    <h3>Ближайшая цель</h3>
+                    <p class="overview-value">
+                        {% set closest_goal = goals|sort(attribute='remaining')|first %}
+                        {% if closest_goal %}
+                            {{ closest_goal.remaining }} {{ closest_goal.unit }}
+                        {% else %}
+                            Нет активных
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Форма добавления новой цели -->
+        <div class="add-goal-form" id="addGoalForm" style="display: none;">
+            <h3><i class="fas fa-plus-circle"></i> Новая цель</h3>
+            <form id="newGoalForm" class="goal-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="goalName">Название цели *</label>
+                        <input type="text" id="goalName" name="name" class="form-input" 
+                               placeholder="Например: Снижение веса" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="goalType">Тип цели *</label>
+                        <select id="goalType" name="goal_type" class="form-select" required>
+                            <option value="">Выберите тип</option>
+                            <option value="weight_loss">Снижение веса</option>
+                            <option value="muscle_gain">Набор мышечной массы</option>
+                            <option value="diet_streak">Соблюдение рациона</option>
+                            <option value="water_streak">Питьевой режим</option>
+                            <option value="steps_streak">Физическая активность</option>
+                            <option value="sleep_streak">Здоровый сон</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="startValue">Начальное значение</label>
+                        <input type="number" id="startValue" name="start_value" class="form-input" 
+                               placeholder="0" step="0.1" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="targetValue">Целевое значение *</label>
+                        <input type="number" id="targetValue" name="target_value" class="form-input" 
+                               placeholder="Например: 68" step="0.1" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="currentValue">Текущее значение</label>
+                        <input type="number" id="currentValue" name="current_value" class="form-input" 
+                               placeholder="0" step="0.1" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="unit">Единица измерения</label>
+                        <input type="text" id="unit" name="unit" class="form-input" 
+                               placeholder="кг, дни, шаги...">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="goalDescription">Описание</label>
+                    <textarea id="goalDescription" name="description" class="form-textarea" 
+                              placeholder="Подробное описание цели..." rows="2"></textarea>
+                </div>
+                
+                <div class="form-buttons">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Сохранить цель
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="hideGoalForm()">
+                        <i class="fas fa-times"></i> Отмена
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Список целей -->
+        <div class="goals-list" id="goalsList">
+            {% for goal in goals %}
+            <div class="goal-card" id="goal-{{ goal.id }}">
+                <div class="goal-header">
+                    <div class="goal-icon">
+                        {% if goal.goal_type == 'weight_loss' %}🎯
+                        {% elif goal.goal_type == 'muscle_gain' %}💪
+                        {% elif goal.goal_type == 'diet_streak' %}🥗
+                        {% elif goal.goal_type == 'water_streak' %}💧
+                        {% elif goal.goal_type == 'steps_streak' %}🏃
+                        {% elif goal.goal_type == 'sleep_streak' %}😴
+                        {% else %}🎯{% endif %}
+                    </div>
+                    <div class="goal-info">
+                        <h3>{{ goal.name }}</h3>
+                        <div class="goal-values">
+                            <span class="start-value">{{ goal.start_value|round(1) }}</span>
+                            <span class="arrow">→</span>
+                            <span class="target-value">{{ goal.target_value|round(1) }} {{ goal.unit or '' }}</span>
+                            <span class="remaining">(осталось {{ goal.remaining }} {{ goal.unit or '' }})</span>
+                        </div>
+                    </div>
+                    <div class="goal-actions">
+                        <button class="btn-icon" onclick="editGoal({{ goal.id }})" title="Редактировать">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-icon btn-danger" onclick="deleteGoal({{ goal.id }})" title="Удалить">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="goal-progress">
+                    <div class="progress-info">
+                        <span class="progress-text">Прогресс: {{ goal.progress_percent }}%</span>
+                        <span class="current-value">Текущее: 
+                            <input type="number" 
+                                   class="current-value-input" 
+                                   value="{{ goal.current_value|round(1) }}" 
+                                   data-goal-id="{{ goal.id }}"
+                                   onchange="updateGoalProgress({{ goal.id }}, this.value)"
+                                   step="0.1"
+                                   min="0">
+                            {{ goal.unit or '' }}
+                        </span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: {{ goal.progress_percent }}%"></div>
+                    </div>
+                </div>
+                
+                {% if goal.description %}
+                <div class="goal-description">
+                    <p>{{ goal.description }}</p>
+                </div>
+                {% endif %}
+                
+                <div class="goal-footer">
+                    <div class="goal-actions">
+                        <button class="action-btn" onclick="updateGoalProgress({{ goal.id }})">
+                            <i class="fas fa-check"></i> Отметить прогресс
+                        </button>
+                        <button class="action-btn" onclick="resetGoal({{ goal.id }})">
+                            <i class="fas fa-redo"></i> Сбросить
+                        </button>
+                    </div>
+                    <div class="goal-status">
+                        {% if goal.progress_percent >= 100 %}
+                        <span class="status-completed">
+                            <i class="fas fa-check-circle"></i> Цель достигнута!
+                        </span>
+                        {% elif goal.progress_percent >= 75 %}
+                        <span class="status-good">
+                            <i class="fas fa-fire"></i> Отличный прогресс!
+                        </span>
+                        {% elif goal.progress_percent >= 50 %}
+                        <span class="status-medium">
+                            <i class="fas fa-chart-line"></i> Хорошие результаты
+                        </span>
+                        {% else %}
+                        <span class="status-start">
+                            <i class="fas fa-flag"></i> Начало пути
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Если нет целей -->
+        {% if not goals %}
+        <div class="empty-goals">
+            <div class="empty-icon">🎯</div>
+            <h3>У вас пока нет целей</h3>
+            <p>Добавьте свою первую цель для отслеживания прогресса</p>
+            <button class="btn btn-primary" onclick="addNewGoal()">
+                <i class="fas fa-plus"></i> Добавить первую цель
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Примеры целей для быстрого добавления -->
+        <div class="quick-goals">
+            <h3><i class="fas fa-bolt"></i> Быстрые цели</h3>
+            <p>Добавить готовую цель одним кликом:</p>
+            <div class="quick-goals-grid">
+                <button class="quick-goal-btn" onclick="addQuickGoal('weight_loss')">
+                    <span class="quick-icon">🎯</span>
+                    <span class="quick-title">Снижение веса</span>
+                    <span class="quick-desc">72кг → 68кг</span>
+                </button>
+                <button class="quick-goal-btn" onclick="addQuickGoal('muscle_gain')">
+                    <span class="quick-icon">💪</span>
+                    <span class="quick-title">Набор мышц</span>
+                    <span class="quick-desc">15кг → 18кг</span>
+                </button>
+                <button class="quick-goal-btn" onclick="addQuickGoal('water_streak')">
+                    <span class="quick-icon">💧</span>
+                    <span class="quick-title">Питьевой режим</span>
+                    <span class="quick-desc">20 дней подряд</span>
+                </button>
+                <button class="quick-goal-btn" onclick="addQuickGoal('steps_streak')">
+                    <span class="quick-icon">🏃</span>
+                    <span class="quick-title">10,000 шагов</span>
+                    <span class="quick-desc">20 дней подряд</span>
+                </button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Показать/скрыть форму добавления цели
+    function addNewGoal() {
+        document.getElementById('addGoalForm').style.display = 'block';
+        window.scrollTo(0, document.getElementById('addGoalForm').offsetTop - 100);
+    }
+    
+    function hideGoalForm() {
+        document.getElementById('addGoalForm').style.display = 'none';
+        document.getElementById('newGoalForm').reset();
+    }
+    
+    // Добавить быструю цель
+    function addQuickGoal(type) {
+        const goals = {
+            'weight_loss': {
+                name: 'Снижение веса',
+                goal_type: 'weight_loss',
+                start_value: 72,
+                target_value: 68,
+                current_value: 72,
+                unit: 'кг',
+                description: 'Похудеть на 4 кг для достижения здорового веса'
+            },
+            'muscle_gain': {
+                name: 'Набор мышечной массы',
+                goal_type: 'muscle_gain',
+                start_value: 15,
+                target_value: 18,
+                current_value: 15,
+                unit: 'кг',
+                description: 'Набрать 3 кг мышечной массы'
+            },
+            'water_streak': {
+                name: 'Питьевой режим',
+                goal_type: 'water_streak',
+                start_value: 0,
+                target_value: 20,
+                current_value: 0,
+                unit: 'дней',
+                description: '20 дней подряд выпивать норму воды'
+            },
+            'steps_streak': {
+                name: '10,000 шагов в день',
+                goal_type: 'steps_streak',
+                start_value: 0,
+                target_value: 20,
+                current_value: 0,
+                unit: 'дней',
+                description: '20 дней подряд проходить 10,000 шагов'
+            }
+        };
+        
+        const goal = goals[type];
+        if (goal) {
+            // Автоматически заполняем форму
+            document.getElementById('goalName').value = goal.name;
+            document.getElementById('goalType').value = goal.goal_type;
+            document.getElementById('startValue').value = goal.start_value;
+            document.getElementById('targetValue').value = goal.target_value;
+            document.getElementById('currentValue').value = goal.current_value;
+            document.getElementById('unit').value = goal.unit;
+            document.getElementById('goalDescription').value = goal.description;
+            
+            // Показываем форму
+            addNewGoal();
+        }
+    }
+    
+    // Обработка отправки формы новой цели
+    document.getElementById('newGoalForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const goalData = {
+            name: formData.get('name'),
+            goal_type: formData.get('goal_type'),
+            start_value: parseFloat(formData.get('start_value') || 0),
+            target_value: parseFloat(formData.get('target_value') || 0),
+            current_value: parseFloat(formData.get('current_value') || 0),
+            unit: formData.get('unit') || '',
+            description: formData.get('description') || ''
+        };
+        
+        try {
+            // В реальном приложении здесь был бы API endpoint
+            showNotification('Цель добавлена! (В реальном приложении здесь был бы API запрос)', 'success');
+            hideGoalForm();
+            
+            // Перезагружаем страницу для обновления списка
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+            
+        } catch (error) {
+            showNotification('Ошибка: ' + error.message, 'error');
+            console.error(error);
+        }
+    });
+    
+    // Обновление прогресса цели
+    async function updateGoalProgress(goalId, value = null) {
+        let currentValue;
+        
+        if (value === null) {
+            // Получаем значение из инпута
+            const input = document.querySelector(`.current-value-input[data-goal-id="${goalId}"]`);
+            if (input) {
+                currentValue = parseFloat(input.value);
+            } else {
+                currentValue = prompt('Введите текущее значение:');
+                if (currentValue === null) return;
+                currentValue = parseFloat(currentValue);
+            }
+        } else {
+            currentValue = parseFloat(value);
+        }
+        
+        if (isNaN(currentValue)) {
+            showNotification('Введите корректное число', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/goal/${goalId}/update`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ current_value: currentValue })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification('Прогресс обновлен!', 'success');
+                
+                // Анимируем обновление прогресс-бара
+                const goalCard = document.getElementById(`goal-${goalId}`);
+                if (goalCard) {
+                    const progressBar = goalCard.querySelector('.progress-fill');
+                    const progressText = goalCard.querySelector('.progress-text');
+                    
+                    if (progressBar && progressText) {
+                        // Анимация изменения ширины
+                        progressBar.style.transition = 'width 1s ease';
+                        progressBar.style.width = `${result.progress}%`;
+                        progressText.textContent = `Прогресс: ${result.progress}%`;
+                    }
+                }
+                
+                // Если прогресс 100%, показываем поздравление
+                if (result.progress >= 100) {
+                    setTimeout(() => {
+                        showNotification('🎉 Поздравляем! Цель достигнута!', 'success');
+                    }, 1000);
+                }
+                
+            } else {
+                showNotification('Ошибка: ' + result.message, 'error');
+            }
+        } catch (error) {
+            showNotification('Ошибка соединения с сервером', 'error');
+            console.error(error);
+        }
+    }
+    
+    // Сброс цели
+    async function resetGoal(goalId) {
+        if (!confirm('Сбросить прогресс этой цели?')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/goal/${goalId}/reset`, {
+                method: 'POST'
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showNotification('Цель сброшена', 'success');
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
+            } else {
+                showNotification('Ошибка: ' + result.message, 'error');
+            }
+        } catch (error) {
+            showNotification('Ошибка соединения с сервером', 'error');
+            console.error(error);
+        }
+    }
+    
+    // Удаление цели
+    async function deleteGoal(goalId) {
+        if (!confirm('Удалить эту цель?')) {
+            return;
+        }
+        
+        try {
+            // В реальном приложении здесь был бы API endpoint
+            const goalCard = document.getElementById(`goal-${goalId}`);
+            if (goalCard) {
+                goalCard.style.opacity = '0.5';
+                goalCard.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    goalCard.remove();
+                    showNotification('Цель удалена', 'success');
+                    
+                    // Проверяем, остались ли цели
+                    const goalsList = document.getElementById('goalsList');
+                    if (goalsList.children.length === 0) {
+                        location.reload();
+                    }
+                }, 300);
+            }
+        } catch (error) {
+            showNotification('Ошибка: ' + error.message, 'error');
+            console.error(error);
+        }
+    }
+    
+    // Редактирование цели
+    function editGoal(goalId) {
+        showNotification('Редактирование целей будет доступно в следующей версии', 'info');
+    }
+    
+    // Обновить все цели
+    function updateAllGoals() {
+        const inputs = document.querySelectorAll('.current-value-input');
+        if (inputs.length === 0) {
+            showNotification('Нет целей для обновления', 'info');
+            return;
+        }
+        
+        if (confirm(`Обновить прогресс всех ${inputs.length} целей?`)) {
+            inputs.forEach(input => {
+                const goalId = input.dataset.goalId;
+                const value = parseFloat(input.value);
+                if (!isNaN(value)) {
+                    updateGoalProgress(goalId, value);
+                }
+            });
+        }
+    }
+</script>
+
+<style>
+    /* Стили для страницы целей */
+    .goals-overview {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin: 30px 0;
+    }
+    
+    .overview-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    .overview-icon {
+        font-size: 32px;
+        color: #FFB347;
+    }
+    
+    .overview-content h3 {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 5px;
+    }
+    
+    .overview-value {
+        font-size: 24px;
+        font-weight: 700;
+        color: #333;
+    }
+    
+    .add-goal-form {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        margin: 30px 0;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        border-left: 4px solid #FFD93D;
+    }
+    
+    .add-goal-form h3 {
+        font-size: 20px;
+        color: #333;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .goal-form .form-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .form-select {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #FFF9E6;
+        border-radius: 8px;
+        font-size: 16px;
+        background-color: white;
+        transition: border-color 0.3s;
+    }
+    
+    .form-select:focus {
+        outline: none;
+        border-color: #FFD93D;
+    }
+    
+    .form-textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #FFF9E6;
+        border-radius: 8px;
+        font-size: 16px;
+        font-family: inherit;
+        resize: vertical;
+        min-height: 60px;
+        transition: border-color 0.3s;
+    }
+    
+    .form-textarea:focus {
+        outline: none;
+        border-color: #FFD93D;
+    }
+    
+    .form-buttons {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+    }
+    
+    .goals-list {
+        display: flex;
+        flex-direction: column;
+        gap: 25px;
+        margin: 30px 0;
+    }
+    
+    .goal-card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+    }
+    
+    .goal-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+    }
+    
+    .goal-header {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .goal-icon {
+        font-size: 48px;
+        min-width: 60px;
+        text-align: center;
+    }
+    
+    .goal-info {
+        flex: 1;
+    }
+    
+    .goal-info h3 {
+        font-size: 22px;
+        color: #333;
+        margin-bottom: 8px;
+    }
+    
+    .goal-values {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #666;
+        font-size: 16px;
+    }
+    
+    .start-value, .target-value {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .arrow {
+        color: #999;
+    }
+    
+    .remaining {
+        color: #FFB347;
+        font-weight: 600;
+    }
+    
+    .goal-actions {
+        display: flex;
+        gap: 10px;
+    }
+    
+    .btn-icon {
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 8px;
+        border-radius: 50%;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.3s;
+        color: #666;
+    }
+    
+    .btn-icon:hover {
+        background-color: rgba(255, 217, 61, 0.1);
+        color: #333;
+    }
+    
+    .btn-danger {
+        color: #F44336;
+    }
+    
+    .btn-danger:hover {
+        background-color: rgba(244, 67, 54, 0.1);
+    }
+    
+    .goal-progress {
+        margin-bottom: 20px;
+    }
+    
+    .progress-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+    
+    .progress-text {
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .current-value {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #666;
+    }
+    
+    .current-value-input {
+        width: 80px;
+        padding: 6px 10px;
+        border: 1px solid #FFF9E6;
+        border-radius: 6px;
+        font-size: 14px;
+        text-align: center;
+    }
+    
+    .current-value-input:focus {
+        outline: none;
+        border-color: #FFD93D;
+    }
+    
+    .progress-bar {
+        width: 100%;
+        height: 12px;
+        background-color: #FFF8DC;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #FFD93D, #FFB347);
+        border-radius: 6px;
+        transition: width 0.5s ease;
+    }
+    
+    .goal-description {
+        padding: 15px;
+        background: #FFF8DC;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        color: #666;
+        line-height: 1.5;
+    }
+    
+    .goal-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 20px;
+        border-top: 1px solid #FFF9E6;
+    }
+    
+    .action-btn {
+        padding: 8px 16px;
+        background: #FFF8DC;
+        border: 1px solid #FFD93D;
+        border-radius: 20px;
+        font-size: 14px;
+        color: #666;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .action-btn:hover {
+        background: #FFD93D;
+        color: white;
+    }
+    
+    .goal-status {
+        font-size: 14px;
+        font-weight: 600;
+    }
+    
+    .status-completed {
+        color: #4CAF50;
+    }
+    
+    .status-good {
+        color: #FFB347;
+    }
+    
+    .status-medium {
+        color: #2196F3;
+    }
+    
+    .status-start {
+        color: #9C27B0;
+    }
+    
+    .empty-goals {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        margin: 40px 0;
+    }
+    
+    .empty-icon {
+        font-size: 80px;
+        margin-bottom: 20px;
+        opacity: 0.5;
+    }
+    
+    .empty-goals h3 {
+        font-size: 24px;
+        color: #333;
+        margin-bottom: 10px;
+    }
+    
+    .empty-goals p {
+        color: #666;
+        margin-bottom: 30px;
+        max-width: 500px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+    
+    .quick-goals {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        margin-top: 40px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .quick-goals h3 {
+        font-size: 20px;
+        color: #333;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .quick-goals p {
+        color: #666;
+        margin-bottom: 20px;
+    }
+    
+    .quick-goals-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+    }
+    
+    .quick-goal-btn {
+        background: #FFF8DC;
+        border: 2px solid #FFF9E6;
+        border-radius: 12px;
+        padding: 20px;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    
+    .quick-goal-btn:hover {
+        transform: translateY(-3px);
+        border-color: #FFD93D;
+        box-shadow: 0 4px 12px rgba(255, 217, 61, 0.2);
+    }
+    
+    .quick-icon {
+        font-size: 36px;
+        margin-bottom: 10px;
+    }
+    
+    .quick-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 5px;
+    }
+    
+    .quick-desc {
+        font-size: 14px;
+        color: #666;
+    }
+    
+    /* Адаптивность */
+    @media (max-width: 768px) {
+        .goal-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+        
+        .goal-actions {
+            align-self: flex-end;
+        }
+        
+        .goal-footer {
+            flex-direction: column;
+            gap: 15px;
+            align-items: stretch;
+        }
+        
+        .goal-actions {
+            justify-content: center;
+        }
+        
+        .goal-values {
+            flex-wrap: wrap;
+        }
+        
+        .progress-info {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        
+        .current-value {
+            justify-content: center;
+        }
+        
+        .header-actions {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+        }
+        
+        .goal-form .form-row {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-buttons {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
